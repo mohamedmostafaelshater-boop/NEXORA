@@ -1,0 +1,10 @@
+project_id = "weewjkhkdsigyalpfafq"
+
+[functions.nexora-app]
+verify_jwt = false
+
+[functions.nexora-scan]
+verify_jwt = true
+
+[functions.nexora-gateway]
+verify_jwt = true
