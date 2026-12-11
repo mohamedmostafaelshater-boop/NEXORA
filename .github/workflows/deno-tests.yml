@@ -6,6 +6,7 @@ on:
     paths:
       - "supabase/functions/nexora-scan/**"
       - "supabase/functions/nexora-gateway/**"
+      - "supabase/functions/nexora-app/**"
       - "supabase/migrations/**"
       - "supabase/tests/**"
       - ".github/workflows/deno-tests.yml"
@@ -35,6 +36,8 @@ jobs:
         run: deno test --no-check supabase/functions/nexora-scan/engine_test.ts
       - name: Test gateway engine
         run: deno test --no-check supabase/functions/nexora-gateway/engine_test.ts
+      - name: Test application smoke checks
+        run: deno test --no-check supabase/functions/nexora-app/app_test.ts
 
   database-rls-tests:
     runs-on: ubuntu-latest
