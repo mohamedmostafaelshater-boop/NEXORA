@@ -8,7 +8,7 @@ Recovered from the live Supabase project on 2026-12-11.
 
 | Edge Function | Deployed version | JWT verification |
 |---|---:|---|
-| `nexora-app` | 4 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
+| `nexora-app` | 6 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
 | `nexora-scan` | 4 | Required |
 | `nexora-gateway` | 2 | Required |
 
@@ -70,7 +70,7 @@ NEXORA now includes a customer billing screen and a server-side Paddle checkout/
 ### Deployed endpoints
 
 - `nexora-billing-checkout` — authenticated Edge Function. Accepts `plan_code` (`starter`, `professional`, `business`) and `interval` (`month` or `year`), then creates an automatically collected Paddle transaction and returns its hosted checkout URL.
-- `nexora-billing-webhook` — public webhook endpoint that verifies the Paddle-Signature HMAC, rejects stale signatures, synchronizes subscription events, and records provider event IDs for idempotency.
+- `nexora-billing-webhook` — public webhook endpoint that verifies the Paddle-Signature HMAC, rejects stale signatures, maps transaction metadata to subscriptions, and calls an atomic database function for event deduplication and ordered subscription updates.
 - `nexora-app` — includes the Billing tab. Subscription state is read through RLS; customers cannot write subscription entitlements directly.
 
 ### Required Supabase Edge Function secrets
@@ -104,7 +104,7 @@ Subscribe to at least:
 ### Database and limitations
 
 - `nexora_subscriptions`: server-managed subscription state; authenticated users can only read their own rows.
-- `nexora_billing_events`: server-only event ledger with a unique provider/event ID.
+- `nexora_billing_events`: server-only event ledger with a unique provider/event ID. Event claim and subscription state changes run atomically through `nexora_process_paddle_event`; repeated event IDs are ignored, and older `occurred_at` snapshots cannot overwrite newer subscription state.\n- `nexora_billing_transaction_links` and `nexora_billing_subscription_links`: server-only mappings used to safely connect Paddle transaction/subscription IDs to an authenticated NEXORA user and plan. These tables intentionally have no client policies; only the service role can access them.
 - Payment is **not live-enabled** until Paddle merchant approval, product/price setup, secrets, notification destination, and end-to-end sandbox tests are complete.
 - Current checkout integration supports Paddle. Paymob is not yet wired into the checkout UI or webhook handler.
 - Subscription status is displayed, but plan-based feature/usage enforcement and self-service cancellation/customer portal are still pending.
