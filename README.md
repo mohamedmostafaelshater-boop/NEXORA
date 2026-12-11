@@ -35,7 +35,7 @@ deno test supabase/functions/nexora-scan/engine_test.ts
 deno test supabase/functions/nexora-gateway/engine_test.ts
 ```
 
-These test files have been added to the repository but have **not yet been executed** in this recovery session.
+These test files have been added to the repository. A GitHub Actions workflow is configured, but no workflow run has yet been returned by GitHub, so test success is **not confirmed**.
 
 ## Important product limitations
 
@@ -54,12 +54,12 @@ These test files have been added to the repository but have **not yet been execu
 
 ## Database
 
-The live database reports one migration entry: `nexora_initial_schema_rls` (version `20261211175841`). The migration SQL file was not available through the migration-list endpoint during recovery, so it has deliberately **not** been fabricated here. Retrieve the exact migration SQL or generate a verified schema migration before treating this repository as a complete deployable project.
+The live database reports one migration entry: `nexora_initial_schema_rls` (version `20261211175841`). The original migration SQL was not exposed by the migration-list endpoint. A baseline migration file has now been reconstructed from the live PostgreSQL catalog, then followed by the two hardening migrations listed by Supabase. The baseline is an equivalent schema snapshot, not a byte-for-byte recovery of the original SQL. Review it on a clean development project before using it to recreate production.
 
 ## Next steps
 
-1. Recover and commit the exact database migration SQL.
-2. Add automated unit/regression tests for the scanner and gateway engines.
+1. Validate the reconstructed migrations on a clean development database.
+2. Confirm GitHub Actions runs and passes both engine test files.
 3. Run authenticated runtime tests for login, workspace isolation, scanner, gateway, and audit writes.
 4. Add rate limiting and review audit logging failure behavior.
 5. Add an LLM provider adapter only after input/output guardrails and secret handling are designed and tested.
