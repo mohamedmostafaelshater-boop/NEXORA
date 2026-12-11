@@ -99,10 +99,6 @@ Deno.serve(async (req) => {
     event_type: eventType,
     payload_summary: { occurred_at: event.occurred_at ?? null, subscription_id: subscriptionId ?? null },
   });
-  if (eventError && !String(eventError.code) === "23505") {
-    console.error("Billing event ledger write failed", eventError.message);
-    return json({ error: "Event ledger write failed" }, 500);
-  }
   if (eventError && eventError.code !== "23505") {
     console.error("Billing event ledger write failed", eventError.message);
     return json({ error: "Event ledger write failed" }, 500);
