@@ -4,12 +4,12 @@ NEXORA is an early-stage MVP for registering AI assets, running rule-based text 
 
 ## Current deployment snapshot
 
-Recovered from the live Supabase project on 2026-12-11.
+Recovered from the live Supabase project on 2026-12-12.
 
 | Edge Function | Deployed version | JWT verification |
 |---|---:|---|
-| `nexora-app` | 7 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
-| `nexora-scan` | 4 | Required |
+| `nexora-app` | 8 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
+| `nexora-scan` | 5 | Required |
 | `nexora-gateway` | 2 | Required |
 | `nexora-billing-checkout` | 2 | Required |
 | `nexora-billing-webhook` | 4 | Disabled (Paddle HMAC verified in handler) |
@@ -40,6 +40,12 @@ deno test supabase/functions/nexora-gateway/engine_test.ts
 
 These test files have been added to the repository. GitHub Actions run #1 completed successfully: **8 rule-engine tests passed, 0 failed** (5 scanner tests and 3 gateway tests). GitHub Actions run #2 completed successfully: **8 rule-engine tests passed** and the PostgreSQL 17 integration job successfully applied all three migrations and verified workspace isolation plus audit-log append-only behavior. This validates the reconstructed schema on a clean PostgreSQL instance, but does not validate the live authenticated HTTP flow.
 
+## Recent application updates
+
+- `nexora-app` v8 adds a workspace selector so a user can switch between owned workspaces; the findings list is now scoped to the selected workspace.
+- `nexora-scan` v5 now supplies the required finding description when persisting rule-engine findings, fixing a database constraint failure when a scan detects risks.
+- These changes are deployed and source-synced to this repository. Authenticated runtime validation remains pending because no test user exists in the live project.
+
 ## Important product limitations
 
 - The scanner uses pattern/rule matching; it is not a live model penetration test.
@@ -57,7 +63,7 @@ These test files have been added to the repository. GitHub Actions run #1 comple
 
 ## Database
 
-The live database migration history contains four entries: the reconstructed baseline schema/RLS migration, two audit-event hardening migrations, and `revoke_anon_public_data_privileges` (version `20261211185929`). The original baseline SQL was not exposed by the migration-list endpoint, so it was reconstructed from the live PostgreSQL catalog; it is an equivalent schema snapshot, not a byte-for-byte recovery of the original SQL. The latest hardening migration revokes direct table and sequence privileges from the `anon` role. A live privilege check confirmed that all seven public tables still have RLS enabled, `anon` has no direct SELECT/INSERT privilege, and `authenticated` retains required SELECT access.
+The live database migration history contains eight entries, including the baseline schema/RLS migration, audit-event hardening, public-role privilege revocation, subscription billing foundation, Paddle webhook idempotency/ordering, subscription mapping, and billing mapping indexes. The original baseline SQL was not exposed by the migration-list endpoint, so it was reconstructed from the live PostgreSQL catalog; it is an equivalent schema snapshot, not a byte-for-byte recovery of the original SQL. The latest hardening migration revokes direct table and sequence privileges from the `anon` role. A live privilege check confirmed that all seven public tables still have RLS enabled, `anon` has no direct SELECT/INSERT privilege, and `authenticated` retains required SELECT access.
 
 ## Next steps
 
