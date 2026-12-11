@@ -50,15 +50,15 @@ These test files have been added to the repository. GitHub Actions run #1 comple
 - Never commit Supabase `service_role` keys, secret keys, access tokens, or user credentials.
 - The web app uses a public publishable key. Public keys are intended for browser use; authorization must remain enforced by Auth and RLS.
 - Keep `nexora-scan` and `nexora-gateway` JWT verification enabled.
-- Review CORS allowlists, rate limiting, audit-write handling, and workspace ownership tests before any public pilot.
+- Review CORS allowlists, rate limiting, request-body limits, and audit-write handling before any public pilot.
 
 ## Database
 
-The live database reports one migration entry: `nexora_initial_schema_rls` (version `20261211175841`). The original migration SQL was not exposed by the migration-list endpoint. A baseline migration file has now been reconstructed from the live PostgreSQL catalog, then followed by the two hardening migrations listed by Supabase. The baseline is an equivalent schema snapshot, not a byte-for-byte recovery of the original SQL. Review it on a clean development project before using it to recreate production.
+The live database migration history contains four entries: the reconstructed baseline schema/RLS migration, two audit-event hardening migrations, and `revoke_anon_public_data_privileges` (version `20261211185929`). The original baseline SQL was not exposed by the migration-list endpoint, so it was reconstructed from the live PostgreSQL catalog; it is an equivalent schema snapshot, not a byte-for-byte recovery of the original SQL. The latest hardening migration revokes direct table and sequence privileges from the `anon` role. A live privilege check confirmed that all seven public tables still have RLS enabled, `anon` has no direct SELECT/INSERT privilege, and `authenticated` retains required SELECT access.
 
 ## Next steps
 
 1. Validate the reconstructed migrations on a clean development database.
 2. Run authenticated runtime tests for login, workspace isolation, scanner, gateway, and audit writes.
-4. Add rate limiting and review audit logging failure behavior.
-5. Add an LLM provider adapter only after input/output guardrails and secret handling are designed and tested.
+3. Add rate limiting, request-body limits, and review audit logging failure behavior.
+4. Add an LLM provider adapter only after input/output guardrails and secret handling are designed and tested.
