@@ -10,7 +10,7 @@ Recovered from the live Supabase project on 2026-12-11.
 |---|---:|---|
 | `nexora-app` | 6 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
 | `nexora-scan` | 4 | Required |
-| `nexora-gateway` | 2 | Required |
+| `nexora-gateway` | 2 | Required |\n| `nexora-billing-checkout` | 2 | Required |\n| `nexora-billing-webhook` | 4 | Disabled (Paddle HMAC verified in handler) |
 
 Supabase project reference: `weewjkhkdsigyalpfafq`  
 Region: Frankfurt (`eu-central-1`)
@@ -99,7 +99,7 @@ Subscribe to at least:
 - `subscription.trialing`
 - `subscription.past_due`
 - `subscription.paused`
-- `subscription.canceled`
+- `subscription.canceled`\n- `subscription.resumed`
 
 ### Database and limitations
 
