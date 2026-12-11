@@ -23,7 +23,7 @@ Deno.serve(async(req)=>{
   const {data:policies,error:policyError}=await client.from("guardrail_policies").select("id,name,rules").eq("workspace_id",workspaceId).eq("enabled",true);
   if(policyError)throw policyError;
   const assessment=assessText(text,policies??[]);
-  const findings=assessment.findings.map(f=>({...f,owner_user_id:authData.user.id}));
+  const findings=assessment.findings.map(f=>({...f,description:f.title+" was detected by a deterministic security rule. Review the surrounding context before taking action.",owner_user_id:authData.user.id}));
   const now=new Date().toISOString();
   const {data:scan,error:scanError}=await client.from("scans").insert({owner_user_id:authData.user.id,workspace_id:workspaceId,asset_id:assetId,scan_type:"baseline",status:"completed",risk_score:assessment.score,summary:{engine:ENGINE_VERSION,checks_run:assessment.checksRun,findings_count:findings.length,retained_input:false,decision:assessment.decision,applied_policy_count:assessment.appliedPolicies.length,disclaimer:"Pattern-based assessment and policy decision only; not a live model penetration test or security certification."},started_at:now,completed_at:now}).select("id").single();
   if(scanError||!scan)throw scanError??new Error("Could not save assessment");
