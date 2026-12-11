@@ -35,7 +35,7 @@ deno test supabase/functions/nexora-scan/engine_test.ts
 deno test supabase/functions/nexora-gateway/engine_test.ts
 ```
 
-These test files have been added to the repository. GitHub Actions run #1 completed successfully: **8 rule-engine tests passed, 0 failed** (5 scanner tests and 3 gateway tests). A PostgreSQL RLS integration job has since been added; its result is pending. These tests do not validate the live authenticated HTTP flow.
+These test files have been added to the repository. GitHub Actions run #1 completed successfully: **8 rule-engine tests passed, 0 failed** (5 scanner tests and 3 gateway tests). GitHub Actions run #2 completed successfully: **8 rule-engine tests passed** and the PostgreSQL 17 integration job successfully applied all three migrations and verified workspace isolation plus audit-log append-only behavior. This validates the reconstructed schema on a clean PostgreSQL instance, but does not validate the live authenticated HTTP flow.
 
 ## Important product limitations
 
