@@ -25,12 +25,33 @@ async function verifySignature(raw: string, header: string, secret: string): Pro
   }));
   const timestamp = parts.ts;
   const signatures = header.split(";").filter((p) => p.startsWith("h1=")).map((p) => p.slice(3));
-  if (!timestamp || !signatures.length || !/^\d+$/.test(timestamp)) return false;
+  if (!timestamp || !signatures.length || !/^\\d+$/.test(timestamp)) return false;
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(timestamp + ":" + raw));
   const expected = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
   return signatures.some((s) => safeEqual(expected, s));
+}
+
+const validPlans = ["starter", "professional", "business", "enterprise"];
+const validIntervals = ["month", "year"];
+function planFromPrice(priceId: string | null): { plan: string; interval: string } | null {
+  if (!priceId) return null;
+  for (const plan of validPlans) {
+    for (const interval of validIntervals) {
+      const configured = Deno.env.get(`PADDLE_PRICE_${plan.toUpperCase()}_${interval.toUpperCase()}`);
+      if (configured && configured === priceId) return { plan, interval };
+    }
+  }
+  return null;
+}
+function uuidOrNull(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null;
+}
+function isoOrNull(value: unknown): string | null {
+  if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return null;
+  return new Date(value).toISOString();
 }
 
 Deno.serve(async (req) => {
@@ -47,61 +68,70 @@ Deno.serve(async (req) => {
 
   let event: any;
   try { event = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
-  if (!event?.event_id || !event?.event_type || !event?.data) return json({ error: "Invalid event envelope" }, 400);
+  if (typeof event?.event_id !== "string" || typeof event?.event_type !== "string" ||
+      typeof event?.occurred_at !== "string" || !event?.data || !Number.isFinite(Date.parse(event.occurred_at))) {
+    return json({ error: "Invalid event envelope" }, 400);
+  }
+
+  const data = event.data;
+  const eventType = event.event_type;
+  const isTransaction = typeof data.id === "string" && data.id.startsWith("txn_");
+  const subscriptionId = typeof data.id === "string" && data.id.startsWith("sub_")
+    ? data.id
+    : (typeof data.subscription_id === "string" ? data.subscription_id : null);
+  const transactionId = isTransaction
+    ? data.id
+    : (typeof data.transaction_id === "string" ? data.transaction_id : null);
+
+  const custom = data.custom_data && typeof data.custom_data === "object" ? data.custom_data : {};
+  const userId = uuidOrNull(custom.nexora_user_id);
+  const item = Array.isArray(data.items) ? data.items[0] : null;
+  const priceId = item?.price?.id ?? item?.price_id ?? null;
+  const pricePlan = planFromPrice(typeof priceId === "string" ? priceId : null);
+  const customPlan = validPlans.includes(custom.nexora_plan_code) ? custom.nexora_plan_code : null;
+  const customInterval = validIntervals.includes(custom.nexora_billing_interval) ? custom.nexora_billing_interval : null;
+  const cycleInterval = item?.price?.billing_cycle?.interval;
+  const interval = customInterval ?? (validIntervals.includes(cycleInterval) ? cycleInterval : pricePlan?.interval ?? null);
+  const planCode = pricePlan?.plan ?? customPlan;
+
+  const statusMap: Record<string, string> = {
+    "subscription.created": data.status,
+    "subscription.updated": data.status,
+    "subscription.activated": "active",
+    "subscription.trialing": "trialing",
+    "subscription.past_due": "past_due",
+    "subscription.paused": "paused",
+    "subscription.resumed": "active",
+    "subscription.canceled": "canceled",
+  };
+  const subscriptionEvents = new Set(Object.keys(statusMap));
+  let status: string | null = null;
+  if (subscriptionEvents.has(eventType)) {
+    const candidate = statusMap[eventType];
+    if (["pending", "trialing", "active", "past_due", "paused", "canceled", "expired"].includes(candidate)) status = candidate;
+  }
 
   const admin = createClient(url, service, { auth: { persistSession: false } });
-  const data = event.data;
-  const eventType = String(event.event_type);
-  const subscriptionId = data.id?.startsWith("sub_") ? data.id : data.subscription_id;
-  const custom = data.custom_data ?? {};
-  const userId = custom.nexora_user_id;
-  const planCode = custom.nexora_plan_code;
-  const interval = custom.nexora_billing_interval === "year" ? "year" : "month";
-
-  if (subscriptionId && userId && ["subscription.created", "subscription.updated", "subscription.activated", "subscription.trialing", "subscription.past_due", "subscription.paused", "subscription.canceled"].includes(eventType)) {
-    const statusMap: Record<string, string> = {
-      "subscription.created": data.status ?? "pending",
-      "subscription.updated": data.status ?? "active",
-      "subscription.activated": "active",
-      "subscription.trialing": "trialing",
-      "subscription.past_due": "past_due",
-      "subscription.paused": "paused",
-      "subscription.canceled": "canceled",
-    };
-    const item = Array.isArray(data.items) ? data.items[0] : null;
-    const priceId = item?.price?.id ?? item?.price_id ?? null;
-    const row = {
-      user_id: userId,
-      provider: "paddle",
-      provider_customer_id: data.customer_id ?? null,
-      provider_subscription_id: subscriptionId,
-      provider_price_id: priceId,
-      plan_code: ["starter", "professional", "business", "enterprise"].includes(planCode) ? planCode : "starter",
-      status: statusMap[eventType] ?? "pending",
-      currency: data.currency_code ?? null,
-      amount_minor: null,
-      interval,
-      current_period_start: data.current_billing_period?.starts_at ?? null,
-      current_period_end: data.current_billing_period?.ends_at ?? null,
-      cancel_at_period_end: Boolean(data.scheduled_change?.action === "cancel"),
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = await admin.from("nexora_subscriptions").upsert(row, { onConflict: "provider,provider_subscription_id" });
-    if (error) {
-      console.error("Subscription sync failed", error.message);
-      return json({ error: "Subscription sync failed" }, 500);
-    }
-  }
-
-  const { error: eventError } = await admin.from("nexora_billing_events").insert({
-    provider: "paddle",
-    provider_event_id: String(event.event_id),
-    event_type: eventType,
-    payload_summary: { occurred_at: event.occurred_at ?? null, subscription_id: subscriptionId ?? null },
+  const { data: result, error } = await admin.rpc("nexora_process_paddle_event", {
+    p_event_id: event.event_id,
+    p_event_type: eventType,
+    p_occurred_at: new Date(event.occurred_at).toISOString(),
+    p_transaction_id: transactionId,
+    p_subscription_id: subscriptionId,
+    p_user_id: userId,
+    p_plan_code: planCode,
+    p_interval: interval,
+    p_price_id: typeof priceId === "string" ? priceId : null,
+    p_customer_id: typeof data.customer_id === "string" ? data.customer_id : null,
+    p_status: status,
+    p_currency: typeof data.currency_code === "string" ? data.currency_code : null,
+    p_period_start: isoOrNull(data.current_billing_period?.starts_at),
+    p_period_end: isoOrNull(data.current_billing_period?.ends_at),
+    p_cancel_at_period_end: data.scheduled_change?.action === "cancel",
   });
-  if (eventError && eventError.code !== "23505") {
-    console.error("Billing event ledger write failed", eventError.message);
-    return json({ error: "Event ledger write failed" }, 500);
+  if (error) {
+    console.error("Paddle event processing failed", error.message);
+    return json({ error: "Event processing failed; Paddle may retry delivery" }, 500);
   }
-  return json({ received: true });
+  return json(result ?? { received: true });
 });
