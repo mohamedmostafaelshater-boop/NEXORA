@@ -1,6 +1,6 @@
 # Database schema reference
 
-Snapshot inspected from the live Supabase project on 2026-12-11. This is a reference document, **not** a deployable migration. The migration registry reports `20261211175841_nexora_initial_schema_rls`, but its original SQL text was not exposed by the migration-list endpoint. Do not treat reconstructed SQL as the original migration.
+Snapshot inspected from the live Supabase project on 2026-12-11. This document describes the live schema. The repository now includes `supabase/migrations/20261211175841_nexora_initial_schema_rls.sql`, reconstructed from the live PostgreSQL catalog, plus the two subsequent audit-policy migrations. The baseline is an equivalent reconstruction, **not** the original migration text. Validate it on a clean development project before using it to recreate production.
 
 All seven tables are in `public`, have RLS enabled, and had zero rows at inspection time.
 
@@ -30,6 +30,6 @@ All policies target the `authenticated` role.
 
 ## Important verification gaps
 
-- The original migration SQL still needs recovery or a carefully reviewed replacement migration.
+- The original migration text was not exposed; the checked-in baseline is reconstructed from live catalog metadata and should be validated against a clean development database.
 - No test-user data was present during inspection, so cross-user isolation has not yet been demonstrated with authenticated runtime tests.
 - Verify the schema and RLS policies against a clean development Supabase project before using this repository to recreate production.
