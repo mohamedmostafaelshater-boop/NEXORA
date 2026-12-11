@@ -25,7 +25,7 @@ async function verifySignature(raw: string, header: string, secret: string): Pro
   }));
   const timestamp = parts.ts;
   const signatures = header.split(";").filter((p) => p.startsWith("h1=")).map((p) => p.slice(3));
-  if (!timestamp || !signatures.length || !/^\\d+$/.test(timestamp)) return false;
+  if (!timestamp || !signatures.length || !/^\d+$/.test(timestamp)) return false;
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(timestamp + ":" + raw));
