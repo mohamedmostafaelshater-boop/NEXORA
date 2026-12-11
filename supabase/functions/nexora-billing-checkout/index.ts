@@ -16,15 +16,6 @@ function publishableKey(): string | undefined {
     return keys.default ?? Object.values(keys)[0] as string | undefined;
   } catch { return undefined; }
 }
-function secretKey(): string | undefined {
-  const direct = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (direct) return direct;
-  try {
-    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
-    return keys.default ?? Object.values(keys)[0] as string | undefined;
-  } catch { return undefined; }
-}
-
 const plans: Record<string, { env: string; label: string }> = {
   starter: { env: "PADDLE_PRICE_STARTER", label: "Starter" },
   professional: { env: "PADDLE_PRICE_PROFESSIONAL", label: "Professional" },
@@ -41,8 +32,7 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const anon = publishableKey();
-  const service = secretKey();
-  if (!url || !anon || !service) return json({ error: "Billing service is not configured" }, 503);
+  if (!url || !anon) return json({ error: "Billing service is not configured" }, 503);
 
   const userClient = createClient(url, anon, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -83,20 +73,6 @@ Deno.serve(async (req) => {
   const transactionId = transaction?.data?.id;
   if (typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://") || typeof transactionId !== "string") {
     return json({ error: "Payment provider did not return a valid checkout URL" }, 502);
-  }
-
-  const admin = createClient(url, service, { auth: { persistSession: false } });
-  const { error: saveError } = await admin.from("nexora_subscriptions").insert({
-    user_id: user.id,
-    provider: "paddle",
-    provider_price_id: priceEnv,
-    plan_code: planCode,
-    status: "pending",
-    interval,
-  });
-  if (saveError) {
-    console.error("Could not create pending billing record", saveError.message);
-    return json({ error: "Could not initialize subscription record" }, 500);
   }
 
   return json({ checkout_url: checkoutUrl, transaction_id: transactionId, plan_code: planCode, interval });
