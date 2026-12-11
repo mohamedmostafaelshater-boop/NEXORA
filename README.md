@@ -8,7 +8,7 @@ Recovered from the live Supabase project on 2026-12-12.
 
 | Edge Function | Deployed version | JWT verification |
 |---|---:|---|
-| `nexora-app` | 9 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
+| `nexora-app` | 11 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
 | `nexora-scan` | 5 | Required |
 | `nexora-gateway` | 2 | Required |
 | `nexora-billing-checkout` | 2 | Required |
@@ -42,9 +42,9 @@ These test files have been added to the repository. GitHub Actions run #1 comple
 
 ## Recent application updates
 
-- `nexora-app` v9 adds a workspace selector, scopes findings to the selected workspace, supports enabling/disabling governance policies, and exports findings as CSV.
+- `nexora-app` v11 adds a workspace selector, scopes findings to the selected workspace, supports enabling/disabling governance policies, exports findings as CSV, and passes automated browser-script syntax and UI smoke tests.
 - `nexora-scan` v5 now supplies the required finding description when persisting rule-engine findings, fixing a database constraint failure when a scan detects risks.
-- These changes are deployed and source-synced to this repository. Authenticated runtime validation remains pending because no test user exists in the live project.
+- These changes are deployed and source-synced to this repository. Automated app smoke tests now verify core UI controls, workspace-scoped findings, policy controls, and browser-script syntax. Authenticated runtime validation remains pending because no test user exists in the live project.
 
 ## Important product limitations
 
