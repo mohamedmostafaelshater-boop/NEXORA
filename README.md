@@ -1,1 +1,53 @@
-# NEXORA
+# NEXORA — AI Security & Governance MVP
+
+NEXORA is an early-stage MVP for registering AI assets, running rule-based text risk assessments, managing workspace guardrail policies, and evaluating requests through an authenticated policy gateway.
+
+## Current deployment snapshot
+
+Recovered from the live Supabase project on 2026-12-11.
+
+| Edge Function | Deployed version | JWT verification |
+|---|---:|---|
+| `nexora-app` | 4 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
+| `nexora-scan` | 4 | Required |
+| `nexora-gateway` | 2 | Required |
+
+Supabase project reference: `weewjkhkdsigyalpfafq`  
+Region: Frankfurt (`eu-central-1`)
+
+## Repository contents
+
+- `supabase/functions/nexora-app/index.ts` — single-page web application and Supabase Auth client.
+- `supabase/functions/nexora-scan/index.ts` — authenticated scanner endpoint.
+- `supabase/functions/nexora-scan/engine.js` — rule-based assessment engine.
+- `supabase/functions/nexora-gateway/index.ts` — authenticated policy gateway and audit metadata writer.
+- `supabase/functions/nexora-gateway/engine.js` — gateway evaluation rules.
+
+These function files are copied from the currently deployed Supabase function source. They are a source recovery snapshot, not a claim that a full local build or end-to-end test has passed.
+
+## Important product limitations
+
+- The scanner uses pattern/rule matching; it is not a live model penetration test.
+- The gateway currently evaluates policy and returns allow/block. It does **not** forward input to an LLM.
+- Input text is not intentionally retained by the gateway; audit events contain decision metadata.
+- This MVP is not a compliance certification or an enterprise-ready security guarantee.
+- Runtime testing with a real authenticated test user and workspace is still required.
+
+## Security notes
+
+- Never commit Supabase `service_role` keys, secret keys, access tokens, or user credentials.
+- The web app uses a public publishable key. Public keys are intended for browser use; authorization must remain enforced by Auth and RLS.
+- Keep `nexora-scan` and `nexora-gateway` JWT verification enabled.
+- Review CORS allowlists, rate limiting, audit-write handling, and workspace ownership tests before any public pilot.
+
+## Database
+
+The live database reports one migration entry: `nexora_initial_schema_rls` (version `20261211175841`). The migration SQL file was not available through the migration-list endpoint during recovery, so it has deliberately **not** been fabricated here. Retrieve the exact migration SQL or generate a verified schema migration before treating this repository as a complete deployable project.
+
+## Next steps
+
+1. Recover and commit the exact database migration SQL.
+2. Add automated unit/regression tests for the scanner and gateway engines.
+3. Run authenticated runtime tests for login, workspace isolation, scanner, gateway, and audit writes.
+4. Add rate limiting and review audit logging failure behavior.
+5. Add an LLM provider adapter only after input/output guardrails and secret handling are designed and tested.
