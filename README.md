@@ -22,8 +22,20 @@ Region: Frankfurt (`eu-central-1`)
 - `supabase/functions/nexora-scan/engine.js` — rule-based assessment engine.
 - `supabase/functions/nexora-gateway/index.ts` — authenticated policy gateway and audit metadata writer.
 - `supabase/functions/nexora-gateway/engine.js` — gateway evaluation rules.
+- `supabase/functions/nexora-scan/engine_test.ts` and `supabase/functions/nexora-gateway/engine_test.ts` — initial Deno regression tests.
 
 These function files are copied from the currently deployed Supabase function source. They are a source recovery snapshot, not a claim that a full local build or end-to-end test has passed.
+
+## Local test commands
+
+Run the rule-engine tests with Deno:
+
+```bash
+deno test supabase/functions/nexora-scan/engine_test.ts
+deno test supabase/functions/nexora-gateway/engine_test.ts
+```
+
+These test files have been added to the repository but have **not yet been executed** in this recovery session.
 
 ## Important product limitations
 
