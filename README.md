@@ -8,7 +8,7 @@ Recovered from the live Supabase project on 2026-12-11.
 
 | Edge Function | Deployed version | JWT verification |
 |---|---:|---|
-| `nexora-app` | 6 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
+| `nexora-app` | 7 | Disabled (the app serves the public sign-in page; Supabase Auth protects user data) |
 | `nexora-scan` | 4 | Required |
 | `nexora-gateway` | 2 | Required |
 | `nexora-billing-checkout` | 2 | Required |
@@ -75,7 +75,7 @@ NEXORA now includes a customer billing screen and a server-side Paddle checkout/
 - `nexora-billing-checkout` — authenticated Edge Function. Accepts `plan_code` (`starter`, `professional`, `business`) and `interval` (`month` or `year`), then creates an automatically collected Paddle transaction and returns its hosted checkout URL.
 - `nexora-billing-webhook` — public webhook endpoint that verifies the Paddle-Signature HMAC, rejects stale signatures, maps transaction metadata to subscriptions, and calls an atomic database function for event deduplication and ordered subscription updates.
 - `nexora-billing-subscription` — authenticated read endpoint. It verifies the caller's Supabase session, loads only that user's latest subscription, and (when configured) fetches the current provider status and billing period from Paddle's server API. It returns a minimal provider response and never exposes the Paddle API key.
-- `nexora-app` — includes the Billing tab. The existing tab currently reads the saved subscription record through RLS; the new provider-sync endpoint is deployed but its live status is not yet wired into the page UI.
+- `nexora-app` — includes the Billing tab. The Billing tab now calls the authenticated provider-sync endpoint and displays Paddle's current status and billing-period information when available.
 
 ### Required Supabase Edge Function secrets
 
@@ -114,5 +114,5 @@ Subscribe to at least:
 - `nexora_billing_transaction_links` and `nexora_billing_subscription_links`: server-only mappings used to safely connect Paddle transaction/subscription IDs to an authenticated NEXORA user and plan. These tables intentionally have no client policies; only the service role can access them.
 - Payment is **not live-enabled** until Paddle merchant approval, product/price setup, secrets, notification destination, and end-to-end sandbox tests are complete.
 - Current checkout integration supports Paddle. Paymob is not yet wired into the checkout UI or webhook handler.
-- The authenticated provider-sync endpoint is deployed, but its result is not yet displayed in the Billing page. Plan-based feature/usage enforcement and self-service cancellation/customer portal are still pending.
+- The Billing page displays provider-synced status when Paddle credentials and a provider subscription ID are available; otherwise it clearly shows the saved status or configuration limitation. Plan-based feature/usage enforcement and self-service cancellation/customer portal are still pending.
 - Do not treat a successful checkout redirect as proof of payment. Only verified provider webhooks may activate an entitlement.
