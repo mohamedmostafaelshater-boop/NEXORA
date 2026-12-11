@@ -37,7 +37,7 @@ jobs:
       - name: Test gateway engine
         run: deno test --no-check supabase/functions/nexora-gateway/engine_test.ts
       - name: Test application smoke checks
-        run: deno test --no-check supabase/functions/nexora-app/app_test.ts
+        run: deno test --no-check --allow-read=supabase/functions/nexora-app/index.ts supabase/functions/nexora-app/app_test.ts
 
   database-rls-tests:
     runs-on: ubuntu-latest
