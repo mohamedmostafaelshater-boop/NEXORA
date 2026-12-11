@@ -1,4 +1,4 @@
-name: NEXORA rule-engine tests
+name: NEXORA tests
 
 on:
   push:
@@ -6,12 +6,16 @@ on:
     paths:
       - "supabase/functions/nexora-scan/**"
       - "supabase/functions/nexora-gateway/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
       - ".github/workflows/deno-tests.yml"
   pull_request:
     branches: [main]
     paths:
       - "supabase/functions/nexora-scan/**"
       - "supabase/functions/nexora-gateway/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
       - ".github/workflows/deno-tests.yml"
 
 permissions:
@@ -31,3 +35,51 @@ jobs:
         run: deno test --no-check supabase/functions/nexora-scan/engine_test.ts
       - name: Test gateway engine
         run: deno test --no-check supabase/functions/nexora-gateway/engine_test.ts
+
+  database-rls-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nexora_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nexora_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGPASSWORD: postgres
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: nexora_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Bootstrap minimal Supabase auth schema
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          create role authenticated;
+          create schema auth;
+          create table auth.users (id uuid primary key);
+          create function auth.uid() returns uuid
+          language sql stable
+          as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          grant usage on schema auth to authenticated;
+          grant execute on function auth.uid() to authenticated;
+          grant usage on schema public to authenticated;
+          SQL
+      - name: Apply reconstructed migrations
+        run: |
+          for migration in $(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort); do
+            echo "Applying $migration"
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -c "grant select, insert, update, delete on all tables in schema public to authenticated;"
+      - name: Test workspace isolation and append-only audit policy
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/rls_smoke_test.sql
