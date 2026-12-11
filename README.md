@@ -35,7 +35,7 @@ deno test supabase/functions/nexora-scan/engine_test.ts
 deno test supabase/functions/nexora-gateway/engine_test.ts
 ```
 
-These test files have been added to the repository. A GitHub Actions workflow is configured, but no workflow run has yet been returned by GitHub, so test success is **not confirmed**.
+These test files have been added to the repository. GitHub Actions run #1 completed successfully: **8 tests passed, 0 failed** (5 scanner tests and 3 gateway tests). This validates the pure rule engines only; it does not validate authenticated HTTP/database integration.
 
 ## Important product limitations
 
@@ -59,7 +59,6 @@ The live database reports one migration entry: `nexora_initial_schema_rls` (vers
 ## Next steps
 
 1. Validate the reconstructed migrations on a clean development database.
-2. Confirm GitHub Actions runs and passes both engine test files.
-3. Run authenticated runtime tests for login, workspace isolation, scanner, gateway, and audit writes.
+2. Run authenticated runtime tests for login, workspace isolation, scanner, gateway, and audit writes.
 4. Add rate limiting and review audit logging failure behavior.
 5. Add an LLM provider adapter only after input/output guardrails and secret handling are designed and tested.
