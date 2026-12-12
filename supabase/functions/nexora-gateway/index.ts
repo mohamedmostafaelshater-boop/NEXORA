@@ -46,7 +46,7 @@ Deno.serve(async(req)=>{
   const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,input:[{role:"user",content:[{type:"input_text",text:input}]}],store:false})});
   const providerData=await response.json().catch(()=>({}));
   if(!response.ok){
-   await audit("gateway.provider_error",{decision:"provider_error",provider_status:response.status,model,input_forwarded_to_model:false,input_retained:false});
+   await audit("gateway.provider_error",{decision:"provider_error",provider_status:response.status,model,input_forwarded_to_model:true,input_retained:false});
    return reply({...base,decision:"provider_error",allowed:false,httpStatus:502,model_called:true,input_forwarded_to_model:true,error:"The AI provider rejected the request. Check provider configuration and account access."},502);
   }
   const output=extractOutput(providerData);
